@@ -18,6 +18,8 @@ public static partial class LockFileReader
 
     static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj"];
 
+    static readonly string[] BuildFileEndings = ["proj", ".props", ".targets", ".rsp"];
+
     /// <summary>Finds every lock file under the given folders, and every project that has none.</summary>
     public static ScanResult Scan(IEnumerable<string> roots)
     {
@@ -25,14 +27,19 @@ public static partial class LockFileReader
         var unlocked = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var packages = new Dictionary<string, LockedPackage>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var folder in roots.SelectMany(root => Folders(Path.GetFullPath(root))))
+        var rootFolders = roots.Select(Path.GetFullPath).ToList();
+
+        // MSBuild also reads Directory.Build.props and similar files from the folders above a project.
+        foreach (var parent in rootFolders.SelectMany(ParentFolders))
+            RefuseCustomLockFilePath(Directory.GetFiles(parent, "Directory.*"));
+
+        foreach (var folder in rootFolders.SelectMany(Folders))
         {
             var files = Directory.GetFiles(folder);
             var locks = files.Where(f => IsLockFile(Path.GetFileName(f))).ToList();
             lockFiles.UnionWith(locks);
 
-            foreach (var file in files.Where(SetsCustomLockFilePath))
-                throw new GateException($"{file}: sets NuGetLockFilePath. The gate only understands the default lock file names, so it could check the wrong file.");
+            RefuseCustomLockFilePath(files);
 
             foreach (var project in files.Where(f => ProjectExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)))
                 if (!HasLockFile(project, locks))
@@ -98,11 +105,20 @@ public static partial class LockFileReader
 
     // With NuGetLockFilePath, restore can use a lock file that the gate doesn't recognise, while a leftover
     // packages.lock.json makes everything look fine.
-    static bool SetsCustomLockFilePath(string file) =>
-        (file.EndsWith("proj", StringComparison.OrdinalIgnoreCase) ||
-         file.EndsWith(".props", StringComparison.OrdinalIgnoreCase) ||
-         file.EndsWith(".targets", StringComparison.OrdinalIgnoreCase)) &&
-        File.ReadAllText(file).Contains("NuGetLockFilePath", StringComparison.OrdinalIgnoreCase);
+    static void RefuseCustomLockFilePath(string[] files)
+    {
+        foreach (var file in files)
+            if (BuildFileEndings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) &&
+                File.ReadAllText(file).Contains("NuGetLockFilePath", StringComparison.OrdinalIgnoreCase))
+                throw new GateException($"{file}: sets NuGetLockFilePath. The gate only understands the default lock file names, so it could check the wrong file.");
+    }
+
+    // The folders above the given one, up to and including the repository root (the folder that has .git).
+    static IEnumerable<string> ParentFolders(string folder)
+    {
+        while (!Path.Exists(Path.Combine(folder, ".git")) && Path.GetDirectoryName(folder) is { } parent)
+            yield return folder = parent;
+    }
 
     static bool IsLockFile(string name) =>
         name.StartsWith("packages.", StringComparison.OrdinalIgnoreCase) &&

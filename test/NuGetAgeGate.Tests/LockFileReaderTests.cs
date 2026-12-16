@@ -57,6 +57,7 @@ public sealed class LockFileReaderTests : IDisposable
     [InlineData("App/App.csproj")]
     [InlineData("Directory.Build.props")]
     [InlineData("build/Common.targets")]
+    [InlineData("Directory.Build.rsp")]
     public void Refuses_a_custom_lock_file_path_even_when_a_default_lock_file_exists(string file)
     {
         folder.Write("App/App.csproj", "<Project />");
@@ -66,6 +67,27 @@ public sealed class LockFileReaderTests : IDisposable
         var error = Assert.Throws<GateException>(() => LockFileReader.Scan([folder.Root]));
 
         Assert.Contains("NuGetLockFilePath", error.Message);
+    }
+
+    [Fact]
+    public void Refuses_a_custom_lock_file_path_set_above_the_scanned_folder()
+    {
+        folder.Write("src/App/App.csproj", "<Project />");
+        folder.Write("src/App/packages.lock.json", """{ "dependencies": {} }""");
+        folder.Write("Directory.Build.props", "<Project><PropertyGroup><NuGetLockFilePath>other.json</NuGetLockFilePath></PropertyGroup></Project>");
+
+        Assert.Throws<GateException>(() => LockFileReader.Scan([Path.Combine(folder.Root, "src")]));
+    }
+
+    [Fact]
+    public void Does_not_look_above_the_repository_root()
+    {
+        folder.Write("Directory.Build.props", "<Project><PropertyGroup><NuGetLockFilePath>other.json</NuGetLockFilePath></PropertyGroup></Project>");
+        folder.Write("repo/.git/HEAD", "");
+        folder.Write("repo/src/App.csproj", "<Project />");
+        folder.Write("repo/src/packages.lock.json", """{ "dependencies": {} }""");
+
+        Assert.Single(LockFileReader.Scan([Path.Combine(folder.Root, "repo", "src")]).LockFiles);
     }
 
     [Fact]

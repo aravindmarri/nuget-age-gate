@@ -4,7 +4,7 @@ A small .NET console app that fails your CI build when a NuGet package version i
 
 It has no NuGet dependencies of its own.
 
-Blog post: [Block Brand-New NuGet Packages in CI Before Restore Runs](https://blogs.aravindmarri.com/net/nuget-package-age-gate/)
+Blog post: [NuGet Minimum Publish Age: Block Brand-New Packages in CI](https://blogs.aravindmarri.com/net/nuget-package-age-gate/)
 
 ## Why
 
@@ -143,8 +143,9 @@ The tests use a fake HTTP server and temporary folders, so they don't call nuget
 ## Limits
 
 - A waiting period is not a malware scan. It gives other people time to notice a bad release.
-- Lock files do not list .NET tools (`dotnet-tools.json`), MSBuild project SDKs, or the targeting and runtime packs that the SDK downloads. The gate does not check those.
-- Custom lock file names are not supported. If a project, `.props` or `.targets` file mentions `NuGetLockFilePath`, the gate stops with exit code 2. It cannot see that property when it is set on the command line or in an environment variable.
+- Lock files do not list .NET tools (`dotnet-tools.json`), MSBuild project SDKs, the targeting and runtime packs that the SDK downloads, or `PackageDownload` items. The gate does not check those, and it does not check file-based apps (`#:package`).
+- Folders named `bin`, `obj`, `node_modules`, `.git` and `.vs` are skipped, so don't keep projects in them.
+- Custom lock file names are not supported. If a project, `.props`, `.targets` or `.rsp` file mentions `NuGetLockFilePath`, the gate stops with exit code 2. It also checks the `Directory.*` files above the scanned folder, up to the repository root. It cannot see that property when it is set on the command line or in an environment variable.
 - It looks for C#, F# and VB projects. Other project types are not checked for a missing lock file.
 - Folders that are symbolic links or junctions are not followed.
 - Dates come from nuget.org. Other feeds are not supported; list those packages under `internalPackages` and use [Package Source Mapping](https://learn.microsoft.com/nuget/consume-packages/package-source-mapping).
