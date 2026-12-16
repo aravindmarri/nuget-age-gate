@@ -126,6 +126,10 @@ The build prints `Demo.BuildHook: this command came from a NuGet package, runnin
 
 `--locked-mode` matters. Without it, restore may resolve versions that the gate never saw.
 
+The action needs .NET SDK 10 or later, so a `global.json` that pins an older SDK stops it from building. It scans the whole workspace by default; use the `folders` input (one per line) to narrow that.
+
+To run it locally, call `dotnet run --project <path-to-clone>/src/NuGetAgeGate` from your repository root.
+
 ## Tests
 
 ```bash
