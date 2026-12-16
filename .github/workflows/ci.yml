@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # The gate runs first: before restore, build and test.
+      - name: Check package age
+        uses: ./
+        with:
+          folders: |
+            src
+            test
+
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore --configuration Release
+      - run: dotnet test --no-build --configuration Release
+
+  samples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: The gate blocks the Shop sample
+        run: |
+          code=0
+          dotnet run --project src/NuGetAgeGate -- samples/Shop --policy samples/Shop/age-gate.json --as-of 2026-12-16 > gate.log || code=$?
+          cat gate.log
+          test "$code" -eq 1
+          grep "FAILED: 19 problem(s) in 23 packages" gate.log
+
+      - name: A package can run a command during build
+        working-directory: samples/BuildHook
+        run: |
+          dotnet pack Package --output feed
+          dotnet restore App
+          dotnet build App --no-restore | tee build.log
+          grep "this command came from a NuGet package" build.log

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <AssemblyName>nuget-age-gate</AssemblyName>
+    <RootNamespace>NuGetAgeGate</RootNamespace>
+  </PropertyGroup>
+
+  <!-- No PackageReference items on purpose: this tool runs before restore is trusted. -->
+
+</Project>

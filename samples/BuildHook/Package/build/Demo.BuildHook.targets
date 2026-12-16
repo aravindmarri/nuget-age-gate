@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- NuGet imports this file into every project that references the package. -->
+  <Target Name="DemoBuildHook" BeforeTargets="BeforeBuild">
+    <Exec Command="echo Demo.BuildHook: this command came from a NuGet package, running in $(MSBuildProjectName)" />
+  </Target>
+
+</Project>

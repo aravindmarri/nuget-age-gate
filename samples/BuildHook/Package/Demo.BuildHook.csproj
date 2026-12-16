@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>Demo.BuildHook</PackageId>
+    <Version>1.0.0</Version>
+    <Description>Harmless demo: a package that prints a message during your build.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="build/Demo.BuildHook.targets" Pack="true" PackagePath="build/" />
+  </ItemGroup>
+
+</Project>

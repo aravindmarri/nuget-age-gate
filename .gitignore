@@ -1,0 +1,10 @@
+bin/
+obj/
+feed/
+.vs/
+.idea/
+TestResults/
+*.user
+build.log
+gate.log
+packages-cache/
