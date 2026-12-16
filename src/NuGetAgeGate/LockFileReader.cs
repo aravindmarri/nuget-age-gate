@@ -31,6 +31,9 @@ public static partial class LockFileReader
             var locks = files.Where(f => IsLockFile(Path.GetFileName(f))).ToList();
             lockFiles.UnionWith(locks);
 
+            foreach (var file in files.Where(SetsCustomLockFilePath))
+                throw new GateException($"{file}: sets NuGetLockFilePath. The gate only understands the default lock file names, so it could check the wrong file.");
+
             foreach (var project in files.Where(f => ProjectExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)))
                 if (!HasLockFile(project, locks))
                     unlocked.Add(project);
@@ -92,6 +95,14 @@ public static partial class LockFileReader
                     pending.Push(child.FullName);
         }
     }
+
+    // With NuGetLockFilePath, restore can use a lock file that the gate doesn't recognise, while a leftover
+    // packages.lock.json makes everything look fine.
+    static bool SetsCustomLockFilePath(string file) =>
+        (file.EndsWith("proj", StringComparison.OrdinalIgnoreCase) ||
+         file.EndsWith(".props", StringComparison.OrdinalIgnoreCase) ||
+         file.EndsWith(".targets", StringComparison.OrdinalIgnoreCase)) &&
+        File.ReadAllText(file).Contains("NuGetLockFilePath", StringComparison.OrdinalIgnoreCase);
 
     static bool IsLockFile(string name) =>
         name.StartsWith("packages.", StringComparison.OrdinalIgnoreCase) &&

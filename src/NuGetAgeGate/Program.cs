@@ -35,6 +35,7 @@ try
 catch (Exception e)
 {
     // Fail closed: if the check cannot run, the build does not continue.
-    Console.Error.WriteLine($"ERROR: {Report.Clean(e.Message)}");
+    // An unexpected exception is a bug or a machine problem, so keep the details.
+    Console.Error.WriteLine($"ERROR: {Report.Clean(e is GateException ? e.Message : e.ToString())}");
     return 2;
 }

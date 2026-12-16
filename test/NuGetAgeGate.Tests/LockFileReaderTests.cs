@@ -53,6 +53,21 @@ public sealed class LockFileReaderTests : IDisposable
         Assert.Equal(new LockedPackage("X", "1.0.0", false), Assert.Single(LockFileReader.Read(file)));
     }
 
+    [Theory]
+    [InlineData("App/App.csproj")]
+    [InlineData("Directory.Build.props")]
+    [InlineData("build/Common.targets")]
+    public void Refuses_a_custom_lock_file_path_even_when_a_default_lock_file_exists(string file)
+    {
+        folder.Write("App/App.csproj", "<Project />");
+        folder.Write("App/packages.lock.json", """{ "dependencies": {} }""");
+        folder.Write(file, "<Project><PropertyGroup><NuGetLockFilePath>other.json</NuGetLockFilePath></PropertyGroup></Project>");
+
+        var error = Assert.Throws<GateException>(() => LockFileReader.Scan([folder.Root]));
+
+        Assert.Contains("NuGetLockFilePath", error.Message);
+    }
+
     [Fact]
     public void Reports_a_project_without_a_lock_file()
     {

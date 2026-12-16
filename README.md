@@ -124,6 +124,8 @@ The build prints `Demo.BuildHook: this command came from a NuGet package, runnin
    - run: dotnet build --no-restore
    ```
 
+Microsoft [advises against committing lock files for shared library projects](https://learn.microsoft.com/nuget/consume-packages/package-references-in-project-files#locking-dependencies), because the app that uses the library decides the final versions. The gate asks for them anyway, since CI restores and builds the library project too. Use `folders` if you only want to check your apps.
+
 `--locked-mode` matters. Without it, restore may resolve versions that the gate never saw.
 
 The action needs .NET SDK 10 or later, so a `global.json` that pins an older SDK stops it from building. It scans the whole workspace by default; use the `folders` input (one per line) to narrow that.
@@ -142,12 +144,13 @@ The tests use a fake HTTP server and temporary folders, so they don't call nuget
 
 - A waiting period is not a malware scan. It gives other people time to notice a bad release.
 - Lock files do not list .NET tools (`dotnet-tools.json`), MSBuild project SDKs, or the targeting and runtime packs that the SDK downloads. The gate does not check those.
-- Custom lock file names set with `NuGetLockFilePath` are only found when they match `packages.*.lock.json`.
+- Custom lock file names are not supported. If a project, `.props` or `.targets` file mentions `NuGetLockFilePath`, the gate stops with exit code 2. It cannot see that property when it is set on the command line or in an environment variable.
+- It looks for C#, F# and VB projects. Other project types are not checked for a missing lock file.
 - Folders that are symbolic links or junctions are not followed.
 - Dates come from nuget.org. Other feeds are not supported; list those packages under `internalPackages` and use [Package Source Mapping](https://learn.microsoft.com/nuget/consume-packages/package-source-mapping).
 - Anyone who can edit `age-gate.json` can weaken the rule, so put that file and your workflow files under code owner review.
 
-[NuGetCooldown.MSBuild](https://www.nuget.org/packages/NuGetCooldown.MSBuild) is a packaged alternative that runs as part of the build.
+Packaged alternatives: [NuGate](https://github.com/AbelSolutions-io/nugate) and [NuGetCooldown.MSBuild](https://www.nuget.org/packages/NuGetCooldown.MSBuild).
 
 ## License
 
