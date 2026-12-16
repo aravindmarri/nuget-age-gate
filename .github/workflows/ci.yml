@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
-      - uses: aravindmarri/nuget-age-gate@861e9d4c3565546063dc5a44be54fa7585aaf242
+      - uses: aravindmarri/nuget-age-gate@0e18e9d3179931a23e4df99dddb5327dba4c4a48
         with:
           folders: |
             src
